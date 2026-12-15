@@ -329,8 +329,9 @@ class MapekEngine {
       }
 
       if (strategies.some((s) => s.action === 'SELF_HEAL_ACTIVE_FEEDS')) {
-        await GtfsFeed.updateMany({ feedKey: { $in: ['tgsrtc', 'hmrl'] } }, { isActive: true, status: 'active' });
-        executedActions.push('Self-healed GTFS feed active flag across transit providers');
+        // Feed activation is a controlled release action, not an automatic recovery operation.
+        // An imported feed must pass validation and be explicitly activated by an administrator.
+        executedActions.push('GTFS feed activation requires validated data and explicit administrator approval; no feed was changed');
       }
 
       // Record SystemHealth record
