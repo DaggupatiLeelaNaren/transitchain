@@ -17,8 +17,7 @@ class ScheduleStore:
     In-memory GTFS timetable index.
 
     Uses MongoDB GTFS data for the requested travel date.
-    Falls back to the existing Hyderabad development timetable
-    when no usable MongoDB timetable is available.
+    Generated demonstration schedules are only used when explicitly enabled.
     """
 
     def __init__(self, travel_date: Optional[str] = None):
@@ -504,5 +503,10 @@ class ScheduleStore:
         return coordinates
 
 
-# Default timetable used by existing endpoints.
-global_schedule_store = ScheduleStore()
+# Load today's GTFS for health and graph diagnostics. Request searches still create
+# their own date-specific store so one travel date cannot affect another request.
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+_today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+global_schedule_store = ScheduleStore(travel_date=_today)
