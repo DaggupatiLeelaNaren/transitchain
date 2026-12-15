@@ -31,7 +31,7 @@ class Settings(BaseModel):
 
     API_V1_PREFIX: str = "/api/v1"
 
-    HOST: str = os.getenv("HOST", "127.0.0.1")
+    HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = Field(default_factory=lambda: _get_int("PORT", 8000))
 
     DEFAULT_WALK_SPEED_MPS: float = Field(
