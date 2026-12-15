@@ -108,10 +108,13 @@ def _route_mode(route_type: Any) -> str:
     except (TypeError, ValueError):
         return "bus"
 
+    if route_type == 0:
+        return "tram"
     if route_type == 1:
         return "metro"
-
-    if route_type in (0, 2, 3, 4, 5, 6, 7):
+    if route_type == 2:
+        return "train"
+    if route_type in (3, 4, 5, 6, 7):
         return "bus"
 
     return "bus"
@@ -269,7 +272,7 @@ def load_gtfs_schedule(
                 "lon": longitude,
                 "feed_key": feed_key,
                 "feed_version": feed_version,
-                "mode": "bus",
+                "mode": "metro" if feed_key.lower() == "hmrl" else "bus",
                 "location_type": stop.get("locationType", 0),
                 "zone_id": stop.get("zoneId"),
                 "wheelchair_boarding": stop.get(
