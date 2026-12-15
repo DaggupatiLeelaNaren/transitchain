@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-const API_BASE = 'http://127.0.0.1:5000/api';
+// Set VITE_API_BASE_URL when building the deployed frontend.
+// Local development continues to use the local Express server.
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api'
+).replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -86,42 +90,29 @@ export const adminService = {
   rollbackFeed: (id) => api.post(`/admin/feeds/${id}/rollback`),
   getAuditLogs: (params) => api.get('/admin/audit-logs', { params }),
   getHealth: () => api.get('/admin/health'),
-  
-  // User Management
   getUsers: (params) => api.get('/admin/users', { params }),
   updateUserRole: (id, role) => api.put(`/admin/users/${id}/role`, { role }),
   updateUserStatus: (id, isVerified) => api.put(`/admin/users/${id}/status`, { isVerified }),
   deleteUser: (id) => api.delete(`/admin/users/${id}`),
-
-  // Bookings & Revenue
   getBookings: (params) => api.get('/admin/bookings', { params }),
   forceRefundBooking: (id, data) => api.post(`/admin/bookings/${id}/force-refund`, data),
   getRevenueAnalytics: () => api.get('/admin/analytics/revenue'),
-
-  // Fleet & Telemetry
   getFleet: () => api.get('/admin/fleet'),
   simulateFleetDelay: (data) => api.post('/admin/fleet/simulate-delay', data),
   broadcastAlert: (data) => api.post('/admin/broadcast-alert', data),
-
-  // Autonomous MAPE-K Self-Evolving Engine
   getMapekStatus: () => api.get('/admin/mapek/status'),
   runMapek: () => api.post('/admin/mapek/run'),
   toggleMapekAutopilot: (enabled) => api.post('/admin/mapek/toggle-autopilot', { enabled }),
   injectMapekChaos: (data) => api.post('/admin/mapek/chaos', data),
   getMapekHistory: (params) => api.get('/admin/mapek/history', { params }),
   tuneMapekParameters: (data) => api.put('/admin/mapek/tune-weights', data),
-
-  // System Diagnostics
   clearSystemCache: () => api.post('/admin/system/clear-cache'),
   getSystemMetrics: () => api.get('/admin/system/metrics'),
-
-  // Overseas & International Transportation Gateway
   getOverseasGateways: () => api.get('/admin/overseas/gateways'),
   getOverseasProviders: () => api.get('/admin/overseas/providers'),
   testOverseasApiPing: (data) => api.post('/admin/overseas/test-ping', data || {}),
   syncOverseasSchedules: () => api.post('/admin/overseas/sync-schedules'),
   getOverseasFxRates: () => api.get('/admin/overseas/fx-rates'),
-
   getProviders: () => api.get('/providers'),
   getStops: (params) => api.get('/stops', { params }),
   getRoutes: () => api.get('/routes'),
