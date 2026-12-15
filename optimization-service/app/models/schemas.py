@@ -1,4 +1,7 @@
 from typing import List, Optional, Dict, Any
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from pydantic import BaseModel, Field
 
 class GeoPoint(BaseModel):
@@ -21,7 +24,7 @@ class JourneySearchRequest(BaseModel):
     origin: GeoPoint
     destination: GeoPoint
     departure_time: str = "08:30"  # HH:MM format
-    travel_date: str = "2026-11-17"  # YYYY-MM-DD
+    travel_date: str = Field(default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat())
     modes: List[str] = Field(default_factory=lambda: ["bus", "metro", "walk"])
     max_walking_distance_meters: int = 2000
     max_transfers: int = 3
