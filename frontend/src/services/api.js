@@ -1,24 +1,38 @@
 import axios from 'axios';
 
-// Set VITE_API_BASE_URL when building the deployed frontend.
-// Local development continues to use the local Express server.
-const API_BASE = (
-  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api'
+// GitHub Pages builds must provide VITE_API_BASE_URL (for example,
+// https://transitchain-api.example.com/api). Local development uses Express.
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
+export const API_BASE = (
+  configuredApiBase || (import.meta.env.DEV ? 'http://127.0.0.1:5000/api' : '')
 ).replace(/\/+$/, '');
+export const API_ORIGIN = API_BASE ? API_BASE.replace(/\/api$/i, '') : '';
+
+if (import.meta.env.PROD && !configuredApiBase) {
+  console.error(
+    'TransitChain API is not configured. Set the VITE_API_BASE_URL GitHub Actions repository variable and rebuild the frontend.'
+  );
+}
 
 const api = axios.create({
-  baseURL: API_BASE,
+  baseURL: API_BASE || undefined,
   headers: {
     'Content-Type': 'application/json'
   }
 });
 
-api.interceptors.request.use((config) => {
+api.interceptors.request.use((requestConfig) => {
+  if (!API_BASE) {
+    return Promise.reject(
+      new Error('TransitChain API is not configured. Set VITE_API_BASE_URL and rebuild the frontend.')
+    );
+  }
+
   const token = localStorage.getItem('transitchain_token');
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    requestConfig.headers.Authorization = `Bearer ${token}`;
   }
-  return config;
+  return requestConfig;
 });
 
 api.interceptors.response.use(
