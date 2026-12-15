@@ -525,6 +525,17 @@ export const activateGtfsFeed = async (req, res, next) => {
     const targetFeed = await GtfsFeed.findById(id);
     if (!targetFeed) return sendError(res, 'Feed not found', 404);
 
+    const counts = targetFeed.recordCounts || {};
+    const hasValidatedData = targetFeed.status === 'validated'
+      && Number(counts.stops) > 0
+      && Number(counts.routes) > 0
+      && Number(counts.trips) > 0
+      && Number(counts.stopTimes) > 0;
+
+    if (!hasValidatedData) {
+      return sendError(res, 'Only a fully imported and validated GTFS feed with stops, routes, trips, and stop times can be activated.', 409);
+    }
+
     await GtfsFeed.updateMany(
       { feedKey: targetFeed.feedKey, isActive: true },
       { isActive: false, status: 'archived' }
