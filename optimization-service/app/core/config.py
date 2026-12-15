@@ -31,6 +31,14 @@ class Settings(BaseModel):
 
     API_V1_PREFIX: str = "/api/v1"
 
+    # Keep generated schedules available only for local development unless explicitly enabled.
+    ALLOW_DEVELOPMENT_SAMPLE_DATA: bool = Field(
+        default_factory=lambda: os.getenv(
+            "ALLOW_DEVELOPMENT_SAMPLE_DATA",
+            "false" if os.getenv("VERCEL_ENV") == "production" else "true",
+        ).strip().lower() in ("1", "true", "yes", "on")
+    )
+
     HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = Field(default_factory=lambda: _get_int("PORT", 8000))
 
