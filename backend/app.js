@@ -15,43 +15,42 @@ import adminRoutes from './routes/adminRoutes.js';
 
 import { errorHandler } from './middleware/errorHandler.js';
 import { sendSuccess } from './utils/response.js';
+import { config } from './config/env.js';
 
 const app = express();
+const allowedOrigins = config.corsOrigin.split(',').map((origin) => origin.trim()).filter(Boolean);
 
-// Security and middleware
-app.use(helmet({
-  crossOriginResourcePolicy: false
-}));
+app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origin is not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(morgan('dev'));
+app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
 
-// General rate limiter
-const limiter = rateLimit({
+app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
   standardHeaders: true,
   legacyHeaders: false
-});
-app.use(limiter);
+}));
 
-// Health check
-app.get('/api/health', (req, res) => {
-  return sendSuccess(res, {
-    status: 'healthy',
-    service: 'TransitChain Node.js Primary Backend',
-    version: '1.0.0',
-    uptime: process.uptime(),
-    timestamp: new Date()
-  });
-});
+app.get('/api/health', (req, res) => sendSuccess(res, {
+  status: 'healthy',
+  service: 'TransitChain Node.js Primary Backend',
+  version: '1.0.0',
+  uptime: process.uptime(),
+  timestamp: new Date()
+}));
 
-// Mount modular API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api', transportRoutes);
@@ -61,7 +60,6 @@ app.use('/api/tracking', trackingRoutes);
 app.use('/api', serviceRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Centralized error handler
 app.use(errorHandler);
 
 export default app;
