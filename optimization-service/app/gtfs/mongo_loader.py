@@ -1,5 +1,6 @@
 
 import os
+import threading
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -26,21 +27,31 @@ COLLECTIONS = {
 }
 
 
+_mongo_client: Optional[MongoClient] = None
+_mongo_client_uri: Optional[str] = None
+_mongo_client_lock = threading.Lock()
+
+
 def _get_database(mongo_uri: str) -> Database:
-    client = MongoClient(
-        mongo_uri,
-        serverSelectionTimeoutMS=10000,
-        connectTimeoutMS=10000,
-    )
+    global _mongo_client, _mongo_client_uri
 
-    client.admin.command("ping")
+    if _mongo_client is None or _mongo_client_uri != mongo_uri:
+        with _mongo_client_lock:
+            if _mongo_client is None or _mongo_client_uri != mongo_uri:
+                if _mongo_client is not None:
+                    _mongo_client.close()
+                _mongo_client = MongoClient(
+                    mongo_uri,
+                    serverSelectionTimeoutMS=10000,
+                    connectTimeoutMS=10000,
+                    maxPoolSize=10,
+                    appname="TransitChainOptimizer",
+                )
+                _mongo_client_uri = mongo_uri
 
-    database = client.get_default_database()
-
-    if database is None:
-        database = client["transitchain"]
-
-    return database
+    _mongo_client.admin.command("ping")
+    database = _mongo_client.get_default_database()
+    return database if database is not None else _mongo_client["transitchain"]
 
 
 def _date_to_gtfs(value: str) -> str:
