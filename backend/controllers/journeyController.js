@@ -60,7 +60,12 @@ export const searchJourneys = async (req, res, next) => {
       optResponse = await axios.post(
         `${config.optimizationServiceUrl}/api/v1/journeys/search`,
         payload,
-        { timeout: 12000 }
+        {
+          timeout: 12000,
+          headers: config.optimizationServiceKey
+            ? { 'x-optimizer-key': config.optimizationServiceKey }
+            : {}
+        }
       );
     } catch (err) {
       logger.error(`[Optimization Engine Error] ${err.message}`);
