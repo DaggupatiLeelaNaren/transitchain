@@ -228,7 +228,7 @@ async function importGtfs({ zipPath, feedKey, providerName, version, importedBy 
   for await (const raw of stopTimeParser) {
     const row = cleanRow(raw);
     const sequence = Number(row.stop_sequence);
-    const validTime = (value) => /^\\d{1,3}:[0-5]\\d:[0-5]\\d$/.test(value || '');
+    const validTime = (value) => /^\d{1,3}:[0-5]\d:[0-5]\d$/.test(value || '');
     const validRow = tripIds.has(row.trip_id)
       && stopIds.has(row.stop_id)
       && Number.isInteger(sequence)
