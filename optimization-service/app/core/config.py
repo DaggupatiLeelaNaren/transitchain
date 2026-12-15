@@ -83,6 +83,7 @@ class Settings(BaseModel):
     )
 
     MONGO_URI: str = os.getenv("MONGO_URI", "")
+    OPTIMIZATION_SERVICE_KEY: str = os.getenv("OPTIMIZATION_SERVICE_KEY", "")
 
     @field_validator("PORT")
     @classmethod
