@@ -42,7 +42,7 @@ function parseArgs(argv) {
 function cleanRow(row) {
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => [
-      key.replace(/^\\uFEFF/, '').trim(),
+      key.replace(/^\uFEFF/, '').trim(),
       typeof value === 'string' ? value.trim() : value
     ])
   );
