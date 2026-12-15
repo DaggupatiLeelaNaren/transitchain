@@ -62,7 +62,13 @@ class ScheduleStore:
             if any(key not in data for key in required):
                 return False
 
-            if not data["stops"] or not data["trips"]:
+            if (
+                not data["stops"]
+                or not data["routes"]
+                or not data["trips"]
+                or not data["stop_times"]
+                or not data["stop_departures"]
+            ):
                 return False
 
             self.stops = data["stops"]
