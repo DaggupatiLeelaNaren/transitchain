@@ -9,6 +9,7 @@ from app.utils.time_utils import (
     time_str_to_seconds,
     seconds_to_time_str,
 )
+from app.core.config import settings
 
 
 class ScheduleStore:
@@ -35,8 +36,11 @@ class ScheduleStore:
             self._load_date_specific_gtfs(travel_date)
 
         if not self.trips:
-            self._populate_hyderabad_data()
-            self.data_source = "development_sample"
+            if settings.ALLOW_DEVELOPMENT_SAMPLE_DATA:
+                self._populate_hyderabad_data()
+                self.data_source = "development_sample"
+            else:
+                self.data_source = "unavailable"
 
     def _load_date_specific_gtfs(self, travel_date: str) -> bool:
         try:
