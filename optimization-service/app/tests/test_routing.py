@@ -167,3 +167,37 @@ def test_walking_distance_calculation():
     )
 
     assert 300 < duration < 500
+
+def test_production_without_gtfs_does_not_generate_sample(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ALLOW_DEVELOPMENT_SAMPLE_DATA", False)
+    monkeypatch.setattr(
+        ScheduleStore,
+        "_load_date_specific_gtfs",
+        lambda self, travel_date: False,
+    )
+
+    production_store = ScheduleStore(travel_date="2026-12-15")
+
+    assert production_store.data_source == "unavailable"
+    assert production_store.stops == {}
+    assert production_store.routes == {}
+    assert production_store.trips == {}
+
+
+def test_sample_schedule_is_only_used_when_explicitly_enabled(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ALLOW_DEVELOPMENT_SAMPLE_DATA", True)
+    monkeypatch.setattr(
+        ScheduleStore,
+        "_load_date_specific_gtfs",
+        lambda self, travel_date: False,
+    )
+
+    development_store = ScheduleStore(travel_date="2026-12-15")
+
+    assert development_store.data_source == "development_sample"
+    assert development_store.stops
+    assert development_store.trips
