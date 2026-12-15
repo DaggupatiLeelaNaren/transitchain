@@ -4,13 +4,24 @@ import { config } from '../config/env.js';
 import { sendSuccess, sendError } from '../utils/response.js';
 import { logger } from '../utils/logger.js';
 
+function getTodayInIndia() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 export const searchJourneys = async (req, res, next) => {
   try {
     const {
       origin,
       destination,
       departureTime = '08:30',
-      travelDate = new Date().toISOString().split('T')[0],
+      travelDate = getTodayInIndia(),
       modes = ['bus', 'metro', 'walk'],
       maxWalkingDistanceMeters = 2000,
       maxTransfers = 3,
