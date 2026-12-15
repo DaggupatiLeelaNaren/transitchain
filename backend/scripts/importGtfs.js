@@ -185,23 +185,84 @@ async function importGtfs({ zipPath, feedKey, providerName, version, importedBy 
   if (routeIds.size !== routesRaw.length) throw new Error('routes.txt contains missing or duplicate route_id values.');
   if (tripIds.size !== tripsRaw.length) throw new Error('trips.txt contains missing or duplicate trip_id values.');
 
+  const serviceIds = new Set([
+    ...calendarsRaw.map((row) => row.service_id),
+    ...calendarDatesRaw.map((row) => row.service_id)
+  ].filter(Boolean));
+
+  const invalidRoutes = routesRaw.filter((row) => (
+    !row.route_id
+    || !Number.isInteger(Number(row.route_type))
+    || (row.agency_id && !agencyRows.some((agency) => agency.agencyId === row.agency_id))
+  ));
+  if (invalidRoutes.length) {
+    throw new Error(`routes.txt contains ${invalidRoutes.length} rows with missing IDs, invalid route_type values, or unknown agency_id references.`);
+  }
+
+  const invalidTrips = tripsRaw.filter((row) => (
+    !row.trip_id
+    || !routeIds.has(row.route_id)
+    || !row.service_id
+    || !serviceIds.has(row.service_id)
+  ));
+  if (invalidTrips.length) {
+    throw new Error(`trips.txt contains ${invalidTrips.length} rows with unknown route_id or service_id references.`);
+  }
+
+  const invalidStops = stopsRaw.filter((row) => {
+    const lat = Number(row.stop_lat);
+    const lon = Number(row.stop_lon);
+    return !row.stop_id || !row.stop_name
+      || !Number.isFinite(lat) || lat < -90 || lat > 90
+      || !Number.isFinite(lon) || lon < -180 || lon > 180;
+  });
+  if (invalidStops.length) {
+    throw new Error(`stops.txt contains ${invalidStops.length} rows with missing identifiers or invalid coordinates.`);
+  }
+
+  const tripStopCounts = new Map();
+  const tripSequences = new Map();
   let invalidStopTimes = 0;
   const stopTimeEntry = getEntry(zip, 'stop_times.txt', true);
   const stopTimeParser = Readable.from([stopTimeEntry.getData()]).pipe(csv());
   for await (const raw of stopTimeParser) {
     const row = cleanRow(raw);
-    if (!tripIds.has(row.trip_id) || !stopIds.has(row.stop_id)) invalidStopTimes += 1;
+    const sequence = Number(row.stop_sequence);
+    const validTime = (value) => /^\\d{1,3}:[0-5]\\d:[0-5]\\d$/.test(value || '');
+    const validRow = tripIds.has(row.trip_id)
+      && stopIds.has(row.stop_id)
+      && Number.isInteger(sequence)
+      && sequence > 0
+      && validTime(row.arrival_time)
+      && validTime(row.departure_time);
+    if (!validRow) {
+      invalidStopTimes += 1;
+      continue;
+    }
+    const sequences = tripSequences.get(row.trip_id) || new Set();
+    if (sequences.has(sequence)) {
+      invalidStopTimes += 1;
+      continue;
+    }
+    sequences.add(sequence);
+    tripSequences.set(row.trip_id, sequences);
+    tripStopCounts.set(row.trip_id, (tripStopCounts.get(row.trip_id) || 0) + 1);
   }
   if (invalidStopTimes > 0) {
-    throw new Error(`stop_times.txt contains ${invalidStopTimes} rows that reference an unknown trip_id or stop_id.`);
+    throw new Error(`stop_times.txt contains ${invalidStopTimes} invalid rows, duplicate stop_sequence values, or unknown trip/stop references.`);
   }
 
-  const serviceIds = new Set([
-    ...calendarsRaw.map((row) => row.service_id),
-    ...calendarDatesRaw.map((row) => row.service_id)
-  ].filter(Boolean));
-  const tripsWithService = tripsRaw.filter((row) => row.service_id && serviceIds.has(row.service_id));
-  if (!tripsWithService.length) throw new Error('No trips reference a service_id present in calendar.txt or calendar_dates.txt.');
+  const tripsWithoutUsableStops = tripsRaw.filter((row) => (tripStopCounts.get(row.trip_id) || 0) < 2);
+  if (tripsWithoutUsableStops.length) {
+    throw new Error(`GTFS contains ${tripsWithoutUsableStops.length} trips with fewer than two valid stop_times rows.`);
+  }
+
+  const invalidTransfers = (await readCsv(zip, 'transfers.txt')).filter((row) => (
+    !stopIds.has(row.from_stop_id) || !stopIds.has(row.to_stop_id)
+  ));
+  if (invalidTransfers.length) {
+    throw new Error(`transfers.txt contains ${invalidTransfers.length} rows referencing unknown stops.`);
+  }
 
   const importLog = await FeedImportLog.create({
     feedKey,
