@@ -156,8 +156,8 @@ async function importGtfs({ zipPath, feedKey, providerName, version, importedBy 
   const feedVersion = version || crypto.createHash('sha256').update(zipBuffer).digest('hex').slice(0, 16);
   const existing = await GtfsFeed.findOne({ feedKey, feedVersion });
 
-  if (existing?.isActive) {
-    throw new Error(`Feed ${feedKey}@${feedVersion} is already active. Import a new version instead of overwriting it.`);
+  if (existing) {
+    throw new Error(`Feed ${feedKey}@${feedVersion} already exists with status '${existing.status}'. Import a new version instead of replacing previously validated feed data.`);
   }
 
   const agenciesRaw = await readCsv(zip, 'agency.txt', true);
@@ -216,7 +216,6 @@ async function importGtfs({ zipPath, feedKey, providerName, version, importedBy 
   let cleanupNeeded = false;
 
   try {
-    if (existing) await cleanupVersion(feedKey, feedVersion);
     cleanupNeeded = true;
 
     await GtfsAgency.insertMany(agencyRows.map((item) => ({ feedKey, feedVersion, ...item })));
@@ -368,8 +367,10 @@ async function main() {
   }
 }
 
+import { fileURLToPath } from 'node:url';
+
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
-if (invokedPath === path.resolve(new URL(import.meta.url).pathname)) {
+if (invokedPath === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     console.error('[GTFS Import Error]', error.message);
     process.exitCode = 1;
