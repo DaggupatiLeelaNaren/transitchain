@@ -83,16 +83,51 @@ const GtfsTripSchema = new mongoose.Schema({
 GtfsTripSchema.index({ feedKey: 1, feedVersion: 1, tripId: 1 }, { unique: true });
 
 const GtfsStopTimeSchema = new mongoose.Schema({
-  feedKey: { type: String, required: true, index: true },
-  feedVersion: { type: String, required: true, index: true },
-  tripId: { type: String, required: true, index: true },
-  arrivalTime: { type: String, required: true, index: true }, // e.g. "08:30:00"
-  departureTime: { type: String, required: true, index: true },
-  stopId: { type: String, required: true, index: true },
-  stopSequence: { type: Number, required: true, index: true },
-  pickupType: { type: Number, default: 0 },
-  dropOffType: { type: Number, default: 0 }
+  feedKey: {
+    type: String,
+    required: true
+  },
+  feedVersion: {
+    type: String,
+    required: true
+  },
+  tripId: {
+    type: String,
+    required: true
+  },
+  arrivalTime: {
+    type: String,
+    required: true
+  },
+  departureTime: {
+    type: String,
+    required: true
+  },
+  stopId: {
+    type: String,
+    required: true
+  },
+  stopSequence: {
+    type: Number,
+    required: true
+  },
+  pickupType: {
+    type: Number,
+    default: 0
+  },
+  dropOffType: {
+    type: Number,
+    default: 0
+  }
 }, { timestamps: true });
+
+// Optimized for the actual timetable loading query.
+GtfsStopTimeSchema.index({
+  feedKey: 1,
+  feedVersion: 1,
+  tripId: 1,
+  stopSequence: 1
+});
 
 GtfsStopTimeSchema.index({ feedKey: 1, feedVersion: 1, tripId: 1, stopSequence: 1 });
 GtfsStopTimeSchema.index({ feedKey: 1, feedVersion: 1, stopId: 1, departureTime: 1 });
