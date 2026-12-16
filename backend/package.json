@@ -4,11 +4,12 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "nodemon server.js",
+    "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test tests/*.test.js",
     "seed": "node scripts/seed.js",
-    "make-admin": "node scripts/makeAdmin.js"
+    "make-admin": "node scripts/makeAdmin.js",
+    "import-gtfs": "node scripts/importGtfs.js"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",

@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_BASE = 'http://127.0.0.1:5000/api';
+// Set VITE_API_BASE_URL in the hosting provider for production deployments.
+// Local development keeps the existing localhost default.
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
 
 const api = axios.create({
   baseURL: API_BASE,

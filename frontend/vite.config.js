@@ -1,11 +1,11 @@
-
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
 
-  base: '/transitchain/',
+  // Vercel serves the app from the domain root; GitHub Pages uses /transitchain/.
+  base: process.env.VITE_BASE_PATH || '/',
 
   server: {
     port: 5173,

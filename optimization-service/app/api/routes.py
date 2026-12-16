@@ -29,21 +29,22 @@ router = APIRouter()
 @router.get("/health")
 def health_check():
     store = global_schedule_store
+    if not store.stops or not store.trips:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "unavailable",
+                "message": "No validated GTFS timetable is available for routing.",
+                "data_source": store.data_source,
+            },
+        )
 
     return {
         "status": "healthy",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
-        "data_source": getattr(
-            store,
-            "data_source",
-            "unknown",
-        ),
-        "travel_date": getattr(
-            store,
-            "travel_date",
-            None,
-        ),
+        "data_source": store.data_source,
+        "travel_date": store.travel_date,
         "stops_loaded": len(store.stops),
         "routes_loaded": len(store.routes),
         "trips_loaded": len(store.trips),
@@ -217,24 +218,14 @@ def validate_graph(req: GraphValidationRequest):
 def get_metrics():
     store = global_schedule_store
 
+    available = bool(store.stops and store.routes and store.trips)
     return {
         "service": settings.PROJECT_NAME,
-        "uptime": "operational",
-        "data_source": getattr(
-            store,
-            "data_source",
-            "unknown",
-        ),
+        "status": "operational" if available else "unavailable",
+        "data_source": getattr(store, "data_source", "unknown"),
         "graph_nodes": len(store.stops),
         "routes_loaded": len(store.routes),
         "trips_loaded": len(store.trips),
-        "active_feeds": list(
-            getattr(store, "feed_keys", [])
-        ),
-        "supported_modes": [
-            "bus",
-            "metro",
-            "rail",
-            "walk",
-        ],
+        "active_feeds": list(getattr(store, "feed_keys", [])),
+        "supported_modes": ["bus", "metro", "train", "tram", "walk"],
     }

@@ -340,93 +340,11 @@ export const getRevenueAnalytics = async (req, res, next) => {
 };
 
 // --- 4. FLEET TELEMETRY & TRANSIT CONTROL ---
-const DEFAULT_HYDERABAD_FLEET = [
-  {
-    vehicleNumber: 'TS09-UA-1951',
-    mode: 'bus',
-    feedKey: 'tgsrtc',
-    routeShortName: '195W',
-    currentRouteId: 'TGSRTC-195W',
-    status: 'in_service',
-    lastCoordinates: { lat: 17.4421, lon: 78.3601 },
-    lastSpeedKmph: 34,
-    nextStopName: 'Biodiversity Park Bus Stop',
-    delaySeconds: 30
-  },
-  {
-    vehicleNumber: 'TS09-UB-1952',
-    mode: 'bus',
-    feedKey: 'tgsrtc',
-    routeShortName: '195W',
-    currentRouteId: 'TGSRTC-195W',
-    status: 'in_service',
-    lastCoordinates: { lat: 17.4782, lon: 78.3912 },
-    lastSpeedKmph: 42,
-    nextStopName: 'KPHB Colony Bus Stop',
-    delaySeconds: 15
-  },
-  {
-    vehicleNumber: 'TS09-UC-1131',
-    mode: 'bus',
-    feedKey: 'tgsrtc',
-    routeShortName: '113 Feeder',
-    currentRouteId: 'TGSRTC-113',
-    status: 'in_service',
-    lastCoordinates: { lat: 17.4390, lon: 78.3750 },
-    lastSpeedKmph: 28,
-    nextStopName: 'Raidurg Metro Station',
-    delaySeconds: 45
-  },
-  {
-    vehicleNumber: 'HMRL-BL-04',
-    mode: 'metro',
-    feedKey: 'hmrl',
-    routeShortName: 'Blue Line',
-    currentRouteId: 'HMRL-BLUE',
-    status: 'in_service',
-    lastCoordinates: { lat: 17.4474, lon: 78.3768 },
-    lastSpeedKmph: 62,
-    nextStopName: 'Hitec City Metro Station',
-    delaySeconds: 0
-  },
-  {
-    vehicleNumber: 'HMRL-BL-08',
-    mode: 'metro',
-    feedKey: 'hmrl',
-    routeShortName: 'Blue Line',
-    currentRouteId: 'HMRL-BLUE',
-    status: 'in_service',
-    lastCoordinates: { lat: 17.4352, lon: 78.4410 },
-    lastSpeedKmph: 58,
-    nextStopName: 'Ameerpet Metro Station (Blue Line)',
-    delaySeconds: 0
-  },
-  {
-    vehicleNumber: 'HMRL-RL-12',
-    mode: 'metro',
-    feedKey: 'hmrl',
-    routeShortName: 'Red Line',
-    currentRouteId: 'HMRL-RED',
-    status: 'in_service',
-    lastCoordinates: { lat: 17.4710, lon: 78.4230 },
-    lastSpeedKmph: 60,
-    nextStopName: 'KPHB Colony Metro Station',
-    delaySeconds: 10
-  }
-];
-
 export const getFleetTelemetry = async (req, res, next) => {
   try {
-    let vehicles = await Vehicle.find();
-    if (vehicles.length === 0) {
-      // Auto-populate default fleet for Hyderabad
-      const seeded = [];
-      for (const f of DEFAULT_HYDERABAD_FLEET) {
-        const v = await Vehicle.create(f).catch(() => null);
-        if (v) seeded.push(v);
-      }
-      vehicles = seeded.length > 0 ? seeded : DEFAULT_HYDERABAD_FLEET;
-    }
+    // Only return telemetry records written by a real provider integration or an explicit test action.
+    // Do not fabricate vehicles when the live fleet collection is empty.
+    const vehicles = await Vehicle.find().sort({ updatedAt: -1 });
     return sendSuccess(res, vehicles);
   } catch (err) {
     next(err);
@@ -606,6 +524,17 @@ export const activateGtfsFeed = async (req, res, next) => {
     const { id } = req.params;
     const targetFeed = await GtfsFeed.findById(id);
     if (!targetFeed) return sendError(res, 'Feed not found', 404);
+
+    const counts = targetFeed.recordCounts || {};
+    const hasValidatedData = targetFeed.status === 'validated'
+      && Number(counts.stops) > 0
+      && Number(counts.routes) > 0
+      && Number(counts.trips) > 0
+      && Number(counts.stopTimes) > 0;
+
+    if (!hasValidatedData) {
+      return sendError(res, 'Only a fully imported and validated GTFS feed with stops, routes, trips, and stop times can be activated.', 409);
+    }
 
     await GtfsFeed.updateMany(
       { feedKey: targetFeed.feedKey, isActive: true },

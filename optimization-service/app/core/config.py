@@ -31,7 +31,15 @@ class Settings(BaseModel):
 
     API_V1_PREFIX: str = "/api/v1"
 
-    HOST: str = os.getenv("HOST", "127.0.0.1")
+    # Keep generated schedules available only for local development unless explicitly enabled.
+    ALLOW_DEVELOPMENT_SAMPLE_DATA: bool = Field(
+        default_factory=lambda: os.getenv(
+            "ALLOW_DEVELOPMENT_SAMPLE_DATA",
+            "false" if os.getenv("VERCEL_ENV") == "production" else "true",
+        ).strip().lower() in ("1", "true", "yes", "on")
+    )
+
+    HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = Field(default_factory=lambda: _get_int("PORT", 8000))
 
     DEFAULT_WALK_SPEED_MPS: float = Field(
@@ -75,6 +83,7 @@ class Settings(BaseModel):
     )
 
     MONGO_URI: str = os.getenv("MONGO_URI", "")
+    OPTIMIZATION_SERVICE_KEY: str = os.getenv("OPTIMIZATION_SERVICE_KEY", "")
 
     @field_validator("PORT")
     @classmethod

@@ -9,6 +9,7 @@ from app.utils.time_utils import (
     time_str_to_seconds,
     seconds_to_time_str,
 )
+from app.core.config import settings
 
 
 class ScheduleStore:
@@ -16,8 +17,7 @@ class ScheduleStore:
     In-memory GTFS timetable index.
 
     Uses MongoDB GTFS data for the requested travel date.
-    Falls back to the existing Hyderabad development timetable
-    when no usable MongoDB timetable is available.
+    Generated demonstration schedules are only used when explicitly enabled.
     """
 
     def __init__(self, travel_date: Optional[str] = None):
@@ -35,8 +35,11 @@ class ScheduleStore:
             self._load_date_specific_gtfs(travel_date)
 
         if not self.trips:
-            self._populate_hyderabad_data()
-            self.data_source = "development_sample"
+            if settings.ALLOW_DEVELOPMENT_SAMPLE_DATA:
+                self._populate_hyderabad_data()
+                self.data_source = "development_sample"
+            else:
+                self.data_source = "unavailable"
 
     def _load_date_specific_gtfs(self, travel_date: str) -> bool:
         try:
@@ -59,7 +62,13 @@ class ScheduleStore:
             if any(key not in data for key in required):
                 return False
 
-            if not data["stops"] or not data["trips"]:
+            if (
+                not data["stops"]
+                or not data["routes"]
+                or not data["trips"]
+                or not data["stop_times"]
+                or not data["stop_departures"]
+            ):
                 return False
 
             self.stops = data["stops"]
@@ -500,5 +509,10 @@ class ScheduleStore:
         return coordinates
 
 
-# Default timetable used by existing endpoints.
-global_schedule_store = ScheduleStore()
+# Load today's GTFS for health and graph diagnostics. Request searches still create
+# their own date-specific store so one travel date cannot affect another request.
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+_today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+global_schedule_store = ScheduleStore(travel_date=_today)

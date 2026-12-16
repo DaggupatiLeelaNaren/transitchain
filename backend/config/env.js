@@ -23,6 +23,7 @@ export const config = {
   optimizationServiceUrl:
     process.env.OPTIMIZATION_SERVICE_URL ||
     'http://127.0.0.1:8000',
+  optimizationServiceKey: process.env.OPTIMIZATION_SERVICE_KEY || '',
 
   smtp: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
